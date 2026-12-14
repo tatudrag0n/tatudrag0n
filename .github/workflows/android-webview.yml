@@ -8,6 +8,9 @@ on:
       - 'android-webview/**'
       - '.github/workflows/android-webview.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
