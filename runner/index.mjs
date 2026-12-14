@@ -47,7 +47,11 @@ function connect() {
     if (!insideWorkspace(cwdRel)) return ws.send(JSON.stringify({ type: 'exec_result', id, ok: false, error: 'cwd escapes workspace' }));
     if (blocked.some(r => r.test(command))) return ws.send(JSON.stringify({ type: 'exec_result', id, ok: false, error: 'command blocked by runner safety policy' }));
     const cwd = path.resolve(workspace, cwdRel);
-    const timeout = Math.min(Math.max(Number(m.timeout || 120000), 1000), 600000);
+    const requestedTimeout = Number(m.timeout);
+    const timeout = !Number.isFinite(requestedTimeout) || requestedTimeout <= 0 ? 120000
+      : requestedTimeout <= 30000 ? 30000
+      : requestedTimeout <= 120000 ? 120000
+      : requestedTimeout <= 300000 ? 300000 : 600000;
     const sh = shell();
     const child = spawn(sh.cmd, [...sh.args, command], { cwd, env: { ...process.env, CI: process.env.CI || '1' }, windowsHide: true });
     let stdout = '', stderr = '', killed = false;

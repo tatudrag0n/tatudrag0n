@@ -83,8 +83,15 @@ function add(kind, text) {
   while ((match = linkRe.exec(value))) {
     if (match.index > last) item.append(document.createTextNode(value.slice(last, match.index)));
     const a = document.createElement('a');
-    a.href = match[0].replace(/[),.;]+$/, '');
-    a.textContent = a.href;
+    let url;
+    try { url = new URL(match[0].replace(/[),.;]+$/, '')); } catch (_) { url = null; }
+    if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) {
+      item.append(document.createTextNode(match[0]));
+      last = match.index + match[0].length;
+      continue;
+    }
+    a.href = url.href;
+    a.textContent = url.href;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     item.append(a);
@@ -269,7 +276,7 @@ async function loadRepos() {
   setStatus('Loading repos…');
   const repos = await gh('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member');
   const repoSelect = $('#repo');
-  if (repoSelect) repoSelect.innerHTML = repos.map((r) => `<option>${r.full_name}</option>`).join('');
+  if (repoSelect) repoSelect.replaceChildren(...repos.map((r) => { const o = document.createElement('option'); o.textContent = r.full_name; return o; }));
   await loadBranches();
   setStatus(modeLabel());
 }
@@ -279,7 +286,7 @@ async function loadBranches() {
   if (!repo.owner) return;
   const branches = await gh(`/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}/branches?per_page=100`);
   const branch = $('#branch');
-  if (branch) branch.innerHTML = branches.map((b) => `<option>${b.name}</option>`).join('');
+  if (branch) branch.replaceChildren(...branches.map((b) => { const o = document.createElement('option'); o.textContent = b.name; return o; }));
   const base = $('#baseBranch');
   if (base) base.value = branches.some((b) => b.name === 'main') ? 'main' : (branches[0]?.name || 'main');
 }
